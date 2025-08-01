@@ -18,10 +18,10 @@ import {
   LogOut,
   Shield,
   User,
-  UserCheck,
   Users,
   Settings,
   BrainCircuit,
+  Users2,
 } from 'lucide-react';
 import { useAuth } from '@/context/auth-context';
 
@@ -30,7 +30,7 @@ const navItems = [
   { href: '/tasks', label: 'المهام', icon: CheckSquare, roles: ['admin', 'moderator', 'designer'] },
   { href: '/tasks/prioritize', label: 'تحديد أولويات المهام', icon: BrainCircuit, roles: ['admin', 'moderator', 'designer'] },
   { href: '/clients', label: 'العملاء', icon: Users, roles: ['admin', 'moderator'] },
-  { href: '/teams', label: 'الفرق', icon: UserCheck, roles: ['admin', 'moderator'] },
+  { href: '/teams', label: 'الفرق', icon: Users2, roles: ['admin', 'moderator'] },
   { href: '/profile', label: 'الملف الشخصي', icon: User, roles: ['admin', 'moderator', 'designer'] },
 ];
 

@@ -6,9 +6,11 @@ export const stats = [
 ];
 
 export const recentTasks = [
-  { id: 1, title: "تصميم الصفحة الرئيسية", status: "مكتملة", priority: "عالية", dueDate: "2024-07-25", project: "إعادة تصميم الموقع" },
-  { id: 2, title: "إعداد واجهة برمجة التطبيقات", status: "قيد التنفيذ", priority: "عالية", dueDate: "2024-08-01", project: "تطبيق الجوال" },
-  { id: 3, title: "مراجعة تصميم الشعار", status: "قيد المراجعة", priority: "متوسطة", dueDate: "2024-07-28", project: "هوية العلامة التجارية" },
-  { id: 4, title: "اختبار وحدة للمصادقة", status: "قيد الانتظار", priority: "منخفضة", dueDate: "2024-08-05", project: "تطبيق الجوال" },
-  { id: 5, title: "نشر التغييرات على الخادم", status: "عاجلة", priority: "عاجلة", dueDate: "2024-07-26", project: "إعادة تصميم الموقع" },
+  { id: 1, title: "تصميم الصفحة الرئيسية", status: "completed", priority: "high", dueDate: "2024-07-25", project: "إعادة تصميم الموقع", assignedTo: "سارة أحمد" },
+  { id: 2, title: "إعداد واجهة برمجة التطبيقات", status: "in_progress", priority: "high", dueDate: "2024-08-01", project: "تطبيق الجوال", assignedTo: "أحمد محمد" },
+  { id: 3, title: "مراجعة تصميم الشعار", status: "review", priority: "medium", dueDate: "2024-07-28", project: "هوية العلامة التجارية", assignedTo: "سارة أحمد" },
+  { id: 4, title: "اختبار وحدة للمصادقة", status: "todo", priority: "low", dueDate: "2024-08-05", project: "تطبيق الجوال", assignedTo: "أحمد محمد" },
+  { id: 5, title: "نشر التغييرات على الخادم", status: "todo", priority: "urgent", dueDate: "2024-07-26", project: "إعادة تصميم الموقع", assignedTo: "أحمد محمد" },
 ];
+
+export const tasks = recentTasks;
