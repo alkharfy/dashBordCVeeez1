@@ -22,6 +22,7 @@ import {
   Settings,
   BrainCircuit,
   Users2,
+  UserPlus,
 } from 'lucide-react';
 import { useAuth } from '@/context/auth-context';
 
@@ -36,6 +37,7 @@ const navItems = [
 
 const bottomNavItems = [
   { href: '/admin', label: 'الإدارة', icon: Shield, roles: ['admin'] },
+  { href: '/admin/users/new', label: 'إضافة مستخدم', icon: UserPlus, roles: ['admin'] },
   { href: '/settings', label: 'الإعدادات', icon: Settings, roles: ['admin', 'moderator', 'designer'] },
 ];
 
