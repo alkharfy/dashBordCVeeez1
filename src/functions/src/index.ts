@@ -83,18 +83,22 @@ export const createManagedUser = functions.https.onCall(async (data, context) =>
   }
 
   try {
-    // 3. Check for Username Uniqueness
+    // 3. Check for Username and Email Uniqueness
     const uname = String(username).trim();
-    const unameLower = uname.toLowerCase();
-    const existing = await db.collection('users').where('username', '==', uname).limit(1).get();
-    if (!existing.empty) {
+    const userByEmail = await auth.getUserByEmail(email).catch(() => null);
+    if(userByEmail) {
+        throw new functions.https.HttpsError('already-exists', 'Email address already in use.');
+    }
+
+    const userByUsername = await db.collection('users').where('username', '==', uname).limit(1).get();
+    if (!userByUsername.empty) {
       throw new functions.https.HttpsError('already-exists', 'Username already in use.');
     }
 
     // 4. Create Auth user
     const userRecord = await auth.createUser({
       email,
-      password: password || Math.random().toString(36).slice(-12),
+      password: password && password.length > 0 ? password : Math.random().toString(36).slice(-12),
       displayName: `${first_name} ${last_name}`,
       disabled: !is_active,
     });
@@ -119,19 +123,22 @@ export const createManagedUser = functions.https.onCall(async (data, context) =>
     await db.collection('users').doc(userRecord.uid).set(profile);
     
     // 7. Optionally send password reset email
-    if (sendResetEmail && !password) {
-      // Logic to send password reset email would go here.
-      // For now, we are just creating a user with a random password if none is provided.
+    if (sendResetEmail && !(password && password.length > 0)) {
+      const link = await auth.generatePasswordResetLink(email);
+      // In a real app, you would use a service like SendGrid or Mailgun to email this link.
+      console.log(`Password reset link for ${email}: ${link}`);
     }
 
     return { success: true, uid: userRecord.uid };
 
   } catch (error: any) {
     console.error("Error creating managed user:", error);
-    if (error.code === 'auth/email-already-exists') {
-        throw new functions.https.HttpsError('already-exists', 'This email is already associated with an account.');
+    if (error.code === 'auth/email-already-exists' || (error.message && error.message.includes('already-exists'))) {
+        throw new functions.https.HttpsError('already-exists', 'This email or username is already associated with an account.');
     }
     // Re-throw other errors
-    throw error;
+    throw new functions.https.HttpsError('internal', error.message || 'An unexpected error occurred.');
   }
 });
+
+    

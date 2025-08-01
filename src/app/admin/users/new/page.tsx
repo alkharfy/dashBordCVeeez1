@@ -89,7 +89,7 @@ export default function AddUserPage() {
         console.error("Error creating managed user:", error);
         toast({
             title: 'خطأ',
-            description: error.message === 'already-exists' ? 'اسم المستخدم أو البريد الإلكتروني مستخدم بالفعل.' : 'حدث خطأ أثناء إنشاء المستخدم.',
+            description: error.message.includes('already-exists') ? 'اسم المستخدم أو البريد الإلكتروني مستخدم بالفعل.' : 'حدث خطأ أثناء إنشاء المستخدم.',
             variant: 'destructive',
         });
     } finally {
@@ -242,3 +242,5 @@ export default function AddUserPage() {
     </MainLayout>
   );
 }
+
+    
