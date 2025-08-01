@@ -47,16 +47,18 @@ export function AppSidebar() {
   const { userRole } = useAuth();
 
   const isActive = (href: string) => {
-    // Make the main "Tasks" link active even on the "New Task" page
-    if (href === '/tasks' && pathname.startsWith('/tasks/')) {
-        return true;
+    // Exact match for the dashboard page
+    if (href === '/') {
+      return pathname === href;
     }
-    // Make the main "Admin" link active on sub-pages
-    if (href === '/admin' && pathname.startsWith('/admin/')) {
-        return true;
-    }
-    return pathname === href;
+    // For other routes, check if the current path starts with the link's href.
+    // This makes parent routes active for their children (e.g., /tasks is active for /tasks/new).
+    return pathname.startsWith(href);
   };
+
+  const isStrictlyActive = (href: string) => {
+    return pathname === href;
+  }
 
   const hasPermission = (roles: string[]) => {
       return userRole && roles.includes(userRole);
@@ -79,7 +81,7 @@ export function AppSidebar() {
                 <SidebarMenuItem key={item.href}>
                 <SidebarMenuButton
                     asChild
-                    isActive={isActive(item.href)}
+                    isActive={item.href === '/' ? isStrictlyActive(item.href) : isActive(item.href)}
                     tooltip={item.label}
                 >
                     <Link href={item.href}>
