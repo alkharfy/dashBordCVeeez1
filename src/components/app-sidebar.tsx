@@ -1,3 +1,4 @@
+
 'use client';
 
 import { usePathname } from 'next/navigation';
@@ -46,6 +47,14 @@ export function AppSidebar() {
   const { userRole } = useAuth();
 
   const isActive = (href: string) => {
+    // Make the main "Tasks" link active even on the "New Task" page
+    if (href === '/tasks' && pathname.startsWith('/tasks/')) {
+        return true;
+    }
+    // Make the main "Admin" link active on sub-pages
+    if (href === '/admin' && pathname.startsWith('/admin/')) {
+        return true;
+    }
     return pathname === href;
   };
 
