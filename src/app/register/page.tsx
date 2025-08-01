@@ -15,6 +15,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
+import { useAuth } from '@/context/auth-context';
 
 type Role = 'designer' | 'moderator' | 'admin';
 
@@ -29,6 +30,8 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
+  const { userRole: currentAdminRole } = useAuth();
+
 
   const handleRegister = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -46,23 +49,37 @@ export default function RegisterPage() {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
 
-      // Create user profile in Firestore
-      await setDoc(doc(firestore, 'users', user.uid), {
+      const userProfile = {
         uid: user.uid,
         username,
         email,
         first_name: firstName,
         last_name: lastName,
         avatar_url: null,
-        role,
+        role, // Initial role
         is_active: true,
         created_at: serverTimestamp(),
         updated_at: serverTimestamp(),
-      });
+      };
+
+      // Create user profile in Firestore
+      await setDoc(doc(firestore, 'users', user.uid), userProfile);
       
       // Set custom claims via Cloud Function
       const assignUserRole = httpsCallable(functions, 'assignUserRole');
-      await assignUserRole({ userId: user.uid, role });
+      const result = await assignUserRole({ userId: user.uid, role });
+      
+      const data = result.data as { success: boolean, message?: string };
+
+      if (!data.success) {
+        toast({
+            title: 'فشل تعيين الدور',
+            description: data.message || 'تم إنشاء الحساب بدور مصمم بشكل افتراضي.',
+            variant: 'destructive'
+        });
+        // Update firestore with default role if function failed
+        await setDoc(doc(firestore, 'users', user.uid), { ...userProfile, role: 'designer' }, { merge: true });
+      }
       
       // Force refresh of the token to get custom claims
       await user.getIdToken(true);
@@ -76,11 +93,9 @@ export default function RegisterPage() {
 
     } catch (error: any) {
       let errorMessage = 'حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.';
-      // It's better to handle function errors separately
       if (error.code?.startsWith('functions')) {
         errorMessage = 'فشل في تعيين الدور. تم إنشاء الحساب بدور مصمم بشكل افتراضي.';
         console.error("Function error: ", error.message);
-         // Fallback logic could be handled here if needed
       } else {
         switch (error.code) {
           case 'auth/email-already-in-use':
@@ -150,19 +165,23 @@ export default function RegisterPage() {
 
               <div className="space-y-2">
                   <Label>الدور</Label>
-                  <RadioGroup value={role} onValueChange={(value: Role) => setRole(value)} className="flex gap-4" disabled={loading}>
+                  <RadioGroup defaultValue="designer" value={role} onValueChange={(value: Role) => setRole(value)} className="flex gap-4" disabled={loading}>
                       <div className="flex items-center space-x-2 space-x-reverse">
                           <RadioGroupItem value="designer" id="role-designer" />
                           <Label htmlFor="role-designer">مصمم</Label>
                       </div>
-                      <div className="flex items-center space-x-2 space-x-reverse">
-                          <RadioGroupItem value="moderator" id="role-moderator" />
-                          <Label htmlFor="role-moderator">مشرف/مودريتور</Label>
-                      </div>
-                      <div className="flex items-center space-x-2 space-x-reverse">
-                          <RadioGroupItem value="admin" id="role-admin" />
-                          <Label htmlFor="role-admin">مدير</Label>
-                      </div>
+                      {currentAdminRole === 'admin' && (
+                        <>
+                          <div className="flex items-center space-x-2 space-x-reverse">
+                              <RadioGroupItem value="moderator" id="role-moderator" />
+                              <Label htmlFor="role-moderator">مشرف/مودريتور</Label>
+                          </div>
+                          <div className="flex items-center space-x-2 space-x-reverse">
+                              <RadioGroupItem value="admin" id="role-admin" />
+                              <Label htmlFor="role-admin">مدير</Label>
+                          </div>
+                        </>
+                      )}
                   </RadioGroup>
               </div>
 

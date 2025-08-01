@@ -23,27 +23,33 @@ import {
   Settings,
   BrainCircuit,
 } from 'lucide-react';
+import { useAuth } from '@/context/auth-context';
 
 const navItems = [
-  { href: '/', label: 'لوحة التحكم', icon: Home },
-  { href: '/tasks', label: 'المهام', icon: CheckSquare },
-  { href: '/tasks/prioritize', label: 'تحديد أولويات المهام', icon: BrainCircuit },
-  { href: '/clients', label: 'العملاء', icon: Users },
-  { href: '/teams', label: 'الفرق', icon: UserCheck },
-  { href: '/profile', label: 'الملف الشخصي', icon: User },
+  { href: '/', label: 'لوحة التحكم', icon: Home, roles: ['admin', 'moderator', 'designer'] },
+  { href: '/tasks', label: 'المهام', icon: CheckSquare, roles: ['admin', 'moderator', 'designer'] },
+  { href: '/tasks/prioritize', label: 'تحديد أولويات المهام', icon: BrainCircuit, roles: ['admin', 'moderator', 'designer'] },
+  { href: '/clients', label: 'العملاء', icon: Users, roles: ['admin', 'moderator'] },
+  { href: '/teams', label: 'الفرق', icon: UserCheck, roles: ['admin', 'moderator'] },
+  { href: '/profile', label: 'الملف الشخصي', icon: User, roles: ['admin', 'moderator', 'designer'] },
 ];
 
 const bottomNavItems = [
-  { href: '/admin', label: 'الإدارة', icon: Shield },
-  { href: '/settings', label: 'الإعدادات', icon: Settings },
+  { href: '/admin', label: 'الإدارة', icon: Shield, roles: ['admin'] },
+  { href: '/settings', label: 'الإعدادات', icon: Settings, roles: ['admin', 'moderator', 'designer'] },
 ];
 
 export function AppSidebar() {
   const pathname = usePathname();
+  const { userRole } = useAuth();
 
   const isActive = (href: string) => {
     return pathname === href;
   };
+
+  const hasPermission = (roles: string[]) => {
+      return userRole && roles.includes(userRole);
+  }
 
   return (
     <Sidebar side="right" collapsible="icon">
@@ -58,36 +64,40 @@ export function AppSidebar() {
       <SidebarContent>
         <SidebarMenu>
           {navItems.map((item) => (
-            <SidebarMenuItem key={item.href}>
-              <SidebarMenuButton
-                asChild
-                isActive={isActive(item.href)}
-                tooltip={item.label}
-              >
-                <Link href={item.href}>
-                  <item.icon />
-                  <span>{item.label}</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
+            hasPermission(item.roles) && (
+                <SidebarMenuItem key={item.href}>
+                <SidebarMenuButton
+                    asChild
+                    isActive={isActive(item.href)}
+                    tooltip={item.label}
+                >
+                    <Link href={item.href}>
+                    <item.icon />
+                    <span>{item.label}</span>
+                    </Link>
+                </SidebarMenuButton>
+                </SidebarMenuItem>
+            )
           ))}
         </SidebarMenu>
       </SidebarContent>
       <SidebarFooter>
         <SidebarMenu>
           {bottomNavItems.map((item) => (
-             <SidebarMenuItem key={item.href}>
-              <SidebarMenuButton
-                asChild
-                isActive={isActive(item.href)}
-                tooltip={item.label}
-              >
-                <Link href={item.href}>
-                  <item.icon />
-                  <span>{item.label}</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
+             hasPermission(item.roles) && (
+                <SidebarMenuItem key={item.href}>
+                <SidebarMenuButton
+                    asChild
+                    isActive={isActive(item.href)}
+                    tooltip={item.label}
+                >
+                    <Link href={item.href}>
+                    <item.icon />
+                    <span>{item.label}</span>
+                    </Link>
+                </SidebarMenuButton>
+                </SidebarMenuItem>
+             )
           ))}
         </SidebarMenu>
         <SidebarSeparator />
