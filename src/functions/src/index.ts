@@ -4,6 +4,8 @@ import * as admin from "firebase-admin";
 admin.initializeApp();
 
 const db = admin.firestore();
+const auth = admin.auth();
+
 
 // A function to set a user's role in custom claims and in Firestore.
 export const assignUserRole = functions.https.onCall(
@@ -63,3 +65,73 @@ export const assignUserRole = functions.https.onCall(
     }
   }
 );
+
+
+export const createManagedUser = functions.https.onCall(async (data, context) => {
+  // 1. Authentication & Authorization
+  if (!context.auth || context.auth.token.role !== 'admin') {
+    throw new functions.https.HttpsError('permission-denied', 'This function can only be called by an admin.');
+  }
+
+  // 2. Input Validation
+  const { email, password, role, username, first_name, last_name, phone, is_active = true, sendResetEmail = true } = data || {};
+  if (!email || !role || !username || !first_name || !last_name) {
+    throw new functions.https.HttpsError('invalid-argument', 'Missing required fields.');
+  }
+  if (!['designer','moderator'].includes(role)) {
+    throw new functions.https.HttpsError('invalid-argument', 'Role must be "designer" or "moderator".');
+  }
+
+  try {
+    // 3. Check for Username Uniqueness
+    const uname = String(username).trim();
+    const unameLower = uname.toLowerCase();
+    const existing = await db.collection('users').where('username', '==', uname).limit(1).get();
+    if (!existing.empty) {
+      throw new functions.https.HttpsError('already-exists', 'Username already in use.');
+    }
+
+    // 4. Create Auth user
+    const userRecord = await auth.createUser({
+      email,
+      password: password || Math.random().toString(36).slice(-12),
+      displayName: `${first_name} ${last_name}`,
+      disabled: !is_active,
+    });
+
+    // 5. Set custom claims
+    await auth.setCustomUserClaims(userRecord.uid, { role });
+
+    // 6. Create Firestore profile
+    const profile = {
+      uid: userRecord.uid,
+      email,
+      username: uname,
+      first_name,
+      last_name,
+      phone: phone ?? null,
+      avatar_url: null,
+      role,
+      is_active,
+      created_at: admin.firestore.FieldValue.serverTimestamp(),
+      updated_at: admin.firestore.FieldValue.serverTimestamp()
+    };
+    await db.collection('users').doc(userRecord.uid).set(profile);
+    
+    // 7. Optionally send password reset email
+    if (sendResetEmail && !password) {
+      // Logic to send password reset email would go here.
+      // For now, we are just creating a user with a random password if none is provided.
+    }
+
+    return { success: true, uid: userRecord.uid };
+
+  } catch (error: any) {
+    console.error("Error creating managed user:", error);
+    if (error.code === 'auth/email-already-exists') {
+        throw new functions.https.HttpsError('already-exists', 'This email is already associated with an account.');
+    }
+    // Re-throw other errors
+    throw error;
+  }
+});
