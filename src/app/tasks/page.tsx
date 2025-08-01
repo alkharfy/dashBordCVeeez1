@@ -10,16 +10,21 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { FilePlus, Filter, Search } from 'lucide-react';
 import { useAuth } from '@/context/auth-context';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import { collection, query, where, onSnapshot, orderBy } from 'firebase/firestore';
+import { useEffect, useState, useMemo } from 'react';
+import { collection, query, where, onSnapshot, orderBy, getDocs, Query, DocumentData } from 'firebase/firestore';
 import { firestore } from '@/firebase/firebase';
 import type { Task } from '@/lib/types';
 import { Timestamp } from 'firebase/firestore';
 
+interface User {
+  id: string;
+  name: string;
+}
 
 export default function TasksPage() {
   const { currentUser, userRole } = useAuth();
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
 
   const canAddTask = userRole === 'admin' || userRole === 'moderator';
@@ -28,14 +33,17 @@ export default function TasksPage() {
     if (!currentUser) return;
     
     setLoading(true);
-    let tasksQuery;
+
+    let tasksQuery: Query<DocumentData>;
 
     if (userRole === 'admin' || userRole === 'moderator') {
-      // Admins/Mods can see all tasks
       tasksQuery = query(collection(firestore, 'tasks'), orderBy('created_at', 'desc'));
     } else if (userRole === 'designer') {
-      // Designers see only tasks assigned to them
-      tasksQuery = query(collection(firestore, 'tasks'), where('assigned_designer', '==', currentUser.uid), orderBy('created_at', 'desc'));
+      tasksQuery = query(
+        collection(firestore, 'tasks'), 
+        where('assigned_designer', '==', currentUser.uid), 
+        orderBy('created_at', 'desc')
+      );
     } else {
       setTasks([]);
       setLoading(false);
@@ -53,9 +61,31 @@ export default function TasksPage() {
       console.error("Error fetching tasks:", error);
       setLoading(false);
     });
+    
+    // Fetch users for displaying names
+    const fetchUsers = async () => {
+        const usersQuery = query(collection(firestore, 'users'));
+        const querySnapshot = await getDocs(usersQuery);
+        const usersData: User[] = [];
+        querySnapshot.forEach((doc) => {
+            const data = doc.data();
+            usersData.push({ id: doc.id, name: `${data.first_name || ''} ${data.last_name || ''}`.trim() || data.username });
+        });
+        setUsers(usersData);
+    };
+
+    fetchUsers();
+
 
     return () => unsubscribe();
   }, [currentUser, userRole]);
+
+  const usersMap = useMemo(() => {
+    return users.reduce((acc, user) => {
+      acc[user.id] = user.name;
+      return acc;
+    }, {} as { [key: string]: string });
+  }, [users]);
 
 
   const statusVariant = (status: string) => {
@@ -194,8 +224,8 @@ export default function TasksPage() {
                         <Badge variant={priorityVariant(task.priority)}>{priorityText(task.priority)}</Badge>
                         </TableCell>
                         <TableCell>{task.client.name}</TableCell>
-                        <TableCell>{/* We need to fetch designer name from ID here */}
-                          {task.assigned_designer.substring(0, 8)}...
+                        <TableCell>
+                          {usersMap[task.assigned_designer] || 'غير معروف'}
                         </TableCell>
                         <TableCell>{formatDate(task.due_date)}</TableCell>
                     </TableRow>
@@ -209,5 +239,3 @@ export default function TasksPage() {
     </MainLayout>
   );
 }
-
-    
