@@ -8,14 +8,55 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { FilePlus, Filter, Search } from 'lucide-react';
-import { tasks as sampleTasks } from '@/lib/placeholder-data';
 import { useAuth } from '@/context/auth-context';
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { collection, query, where, onSnapshot, orderBy } from 'firebase/firestore';
+import { firestore } from '@/firebase/firebase';
+import type { Task } from '@/lib/types';
+import { Timestamp } from 'firebase/firestore';
+
 
 export default function TasksPage() {
-  const { userRole } = useAuth();
+  const { currentUser, userRole } = useAuth();
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [loading, setLoading] = useState(true);
 
   const canAddTask = userRole === 'admin' || userRole === 'moderator';
+
+  useEffect(() => {
+    if (!currentUser) return;
+    
+    setLoading(true);
+    let tasksQuery;
+
+    if (userRole === 'admin' || userRole === 'moderator') {
+      // Admins/Mods can see all tasks
+      tasksQuery = query(collection(firestore, 'tasks'), orderBy('created_at', 'desc'));
+    } else if (userRole === 'designer') {
+      // Designers see only tasks assigned to them
+      tasksQuery = query(collection(firestore, 'tasks'), where('assigned_designer', '==', currentUser.uid), orderBy('created_at', 'desc'));
+    } else {
+      setTasks([]);
+      setLoading(false);
+      return;
+    }
+
+    const unsubscribe = onSnapshot(tasksQuery, (querySnapshot) => {
+      const tasksData: Task[] = [];
+      querySnapshot.forEach((doc) => {
+        tasksData.push({ id: doc.id, ...doc.data() } as Task);
+      });
+      setTasks(tasksData);
+      setLoading(false);
+    }, (error) => {
+      console.error("Error fetching tasks:", error);
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, [currentUser, userRole]);
+
 
   const statusVariant = (status: string) => {
     switch (status) {
@@ -58,6 +99,11 @@ export default function TasksPage() {
         urgent: "عاجلة",
     }
     return map[priority] || priority;
+  }
+
+  const formatDate = (timestamp: Timestamp | undefined) => {
+    if (!timestamp) return 'N/A';
+    return timestamp.toDate().toLocaleDateString('ar-EG');
   }
 
   return (
@@ -123,26 +169,38 @@ export default function TasksPage() {
                   <TableHead>المهمة</TableHead>
                   <TableHead>الحالة</TableHead>
                   <TableHead>الأولوية</TableHead>
-                  <TableHead>المشروع</TableHead>
+                  <TableHead>العميل</TableHead>
                   <TableHead>المُعين له</TableHead>
                   <TableHead>تاريخ الاستحقاق</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {sampleTasks.map((task) => (
-                  <TableRow key={task.id}>
-                    <TableCell className="font-medium">{task.title}</TableCell>
-                    <TableCell>
-                      <Badge variant={statusVariant(task.status)}>{statusText(task.status)}</Badge>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={priorityVariant(task.priority)}>{priorityText(task.priority)}</Badge>
-                    </TableCell>
-                    <TableCell>{task.project}</TableCell>
-                    <TableCell>{task.assignedTo}</TableCell>
-                    <TableCell>{task.dueDate}</TableCell>
-                  </TableRow>
-                ))}
+                {loading ? (
+                    <TableRow>
+                        <TableCell colSpan={6} className="text-center">جاري تحميل المهام...</TableCell>
+                    </TableRow>
+                ) : tasks.length === 0 ? (
+                     <TableRow>
+                        <TableCell colSpan={6} className="text-center">لا توجد مهام لعرضها.</TableCell>
+                    </TableRow>
+                ) : (
+                    tasks.map((task) => (
+                    <TableRow key={task.id}>
+                        <TableCell className="font-medium">{task.title}</TableCell>
+                        <TableCell>
+                        <Badge variant={statusVariant(task.status)}>{statusText(task.status)}</Badge>
+                        </TableCell>
+                        <TableCell>
+                        <Badge variant={priorityVariant(task.priority)}>{priorityText(task.priority)}</Badge>
+                        </TableCell>
+                        <TableCell>{task.client.name}</TableCell>
+                        <TableCell>{/* We need to fetch designer name from ID here */}
+                          {task.assigned_designer.substring(0, 8)}...
+                        </TableCell>
+                        <TableCell>{formatDate(task.due_date)}</TableCell>
+                    </TableRow>
+                    ))
+                )}
               </TableBody>
             </Table>
           </CardContent>
@@ -151,3 +209,5 @@ export default function TasksPage() {
     </MainLayout>
   );
 }
+
+    
