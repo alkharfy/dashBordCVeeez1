@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
-import { auth, firestore } from '@/firebase/firebase';
+import { httpsCallable } from 'firebase/functions';
+import { auth, firestore, functions } from '@/firebase/firebase';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -59,8 +60,12 @@ export default function RegisterPage() {
         updated_at: serverTimestamp(),
       });
       
-      // Here you would call the Cloud Function to set custom claims.
-      // For now, we'll just show a success message.
+      // Set custom claims via Cloud Function
+      const assignUserRole = httpsCallable(functions, 'assignUserRole');
+      await assignUserRole({ userId: user.uid, role });
+      
+      // Force refresh of the token to get custom claims
+      await user.getIdToken(true);
 
       toast({
         title: 'تم إنشاء الحساب بنجاح',
@@ -71,16 +76,23 @@ export default function RegisterPage() {
 
     } catch (error: any) {
       let errorMessage = 'حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.';
-      switch (error.code) {
-        case 'auth/email-already-in-use':
-          errorMessage = 'هذا البريد الإلكتروني مستخدم بالفعل.';
-          break;
-        case 'auth/weak-password':
-          errorMessage = 'كلمة المرور ضعيفة جدًا. يجب أن تتكون من 6 أحرف على الأقل.';
-          break;
-        case 'auth/invalid-email':
-          errorMessage = 'البريد الإلكتروني غير صالح.';
-          break;
+      // It's better to handle function errors separately
+      if (error.code?.startsWith('functions')) {
+        errorMessage = 'فشل في تعيين الدور. تم إنشاء الحساب بدور مصمم بشكل افتراضي.';
+        console.error("Function error: ", error.message);
+         // Fallback logic could be handled here if needed
+      } else {
+        switch (error.code) {
+          case 'auth/email-already-in-use':
+            errorMessage = 'هذا البريد الإلكتروني مستخدم بالفعل.';
+            break;
+          case 'auth/weak-password':
+            errorMessage = 'كلمة المرور ضعيفة جدًا. يجب أن تتكون من 6 أحرف على الأقل.';
+            break;
+          case 'auth/invalid-email':
+            errorMessage = 'البريد الإلكتروني غير صالح.';
+            break;
+        }
       }
       toast({
         title: 'فشل إنشاء الحساب',
