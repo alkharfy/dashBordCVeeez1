@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { FilePlus, Filter, Search } from 'lucide-react';
 import { tasks as sampleTasks } from '@/lib/placeholder-data';
 import { useAuth } from '@/context/auth-context';
+import Link from 'next/link';
 
 export default function TasksPage() {
   const { userRole } = useAuth();
@@ -65,9 +66,11 @@ export default function TasksPage() {
         <div className="flex items-center justify-between gap-4">
           <h1 className="text-3xl font-bold text-foreground">المهام</h1>
           {canAddTask && (
-            <Button>
-              <FilePlus className="me-2" />
-              إضافة مهمة جديدة
+            <Button asChild>
+              <Link href="/tasks/new">
+                <FilePlus className="me-2" />
+                إضافة مهمة جديدة
+              </Link>
             </Button>
           )}
         </div>
