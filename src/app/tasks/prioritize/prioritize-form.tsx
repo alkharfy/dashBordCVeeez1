@@ -1,13 +1,13 @@
 'use client';
 
-import { useFormState, useFormStatus } from 'react-dom';
+import { useFormStatus } from 'react-dom';
+import { useActionState, useEffect, useRef, useState } from 'react';
 import { getTaskPriority } from './actions';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
-import { useEffect, useRef } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { CalendarIcon, Loader2 } from 'lucide-react';
@@ -35,12 +35,12 @@ function SubmitButton() {
 
 export function PrioritizeTaskForm() {
   const initialState = { message: '', errors: {} };
-  const [state, dispatch] = useFormState(getTaskPriority, initialState);
+  const [state, dispatch] = useActionState(getTaskPriority, initialState);
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
   
   // State to manage date picker
-  const [date, setDate] = React.useState<Date | undefined>();
+  const [date, setDate] = useState<Date | undefined>();
 
   useEffect(() => {
     if (state.message && !state.result) {
