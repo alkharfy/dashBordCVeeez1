@@ -93,22 +93,26 @@ export default function RegisterPage() {
 
     } catch (error: any) {
       let errorMessage = 'حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.';
-      if (error.code?.startsWith('functions')) {
-        errorMessage = 'فشل في تعيين الدور. تم إنشاء الحساب بدور مصمم بشكل افتراضي.';
-        console.error("Function error: ", error.message);
-      } else {
-        switch (error.code) {
-          case 'auth/email-already-in-use':
-            errorMessage = 'هذا البريد الإلكتروني مستخدم بالفعل.';
-            break;
-          case 'auth/weak-password':
-            errorMessage = 'كلمة المرور ضعيفة جدًا. يجب أن تتكون من 6 أحرف على الأقل.';
-            break;
-          case 'auth/invalid-email':
-            errorMessage = 'البريد الإلكتروني غير صالح.';
-            break;
-        }
+      // Check for Firebase Auth errors first
+      switch (error.code) {
+        case 'auth/email-already-in-use':
+          errorMessage = 'هذا البريد الإلكتروني مستخدم بالفعل. يرجى استخدام بريد إلكتروني آخر أو تسجيل الدخول.';
+          break;
+        case 'auth/weak-password':
+          errorMessage = 'كلمة المرور ضعيفة جدًا. يجب أن تتكون من 6 أحرف على الأقل.';
+          break;
+        case 'auth/invalid-email':
+          errorMessage = 'البريد الإلكتروني غير صالح.';
+          break;
+        default:
+           // Then check for Cloud Function specific errors
+          if (error.code?.startsWith('functions')) {
+            errorMessage = 'فشل في تعيين الدور. تم إنشاء الحساب بدور مصمم بشكل افتراضي.';
+            console.error("Function error: ", error.message);
+          }
+          break;
       }
+      
       toast({
         title: 'فشل إنشاء الحساب',
         description: errorMessage,
