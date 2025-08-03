@@ -72,13 +72,7 @@ export default function RegisterPage() {
       const data = result.data as { success: boolean, message?: string };
 
       if (!data.success) {
-        toast({
-            title: 'فشل تعيين الدور',
-            description: data.message || 'تم إنشاء الحساب بدور مصمم بشكل افتراضي.',
-            variant: 'destructive'
-        });
-        // Update firestore with default role if function failed
-        await setDoc(doc(firestore, 'users', user.uid), { ...userProfile, role: 'designer' }, { merge: true });
+        throw new Error(data.message || 'Failed to assign role.');
       }
       
       // Force refresh of the token to get custom claims
@@ -107,8 +101,10 @@ export default function RegisterPage() {
         default:
            // Then check for Cloud Function specific errors
           if (error.code?.startsWith('functions')) {
-            errorMessage = 'فشل في تعيين الدور. تم إنشاء الحساب بدور مصمم بشكل افتراضي.';
+            errorMessage = `فشل في تعيين الدور: ${error.message}`;
             console.error("Function error: ", error.message);
+          } else if (error.message) {
+            errorMessage = error.message;
           }
           break;
       }
