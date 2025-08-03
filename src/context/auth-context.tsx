@@ -32,6 +32,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (user) {
         setCurrentUser(user);
         try {
+            // Force refresh the token to get the latest custom claims.
             const idTokenResult: IdTokenResult = await user.getIdTokenResult(true);
             const role = (idTokenResult.claims.role as string) || null;
             setUserRole(role);

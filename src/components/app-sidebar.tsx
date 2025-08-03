@@ -27,38 +27,34 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/context/auth-context';
 
-const navItems = [
-  { href: '/', label: 'لوحة التحكم', icon: Home, roles: ['admin', 'moderator', 'designer'] },
-  { href: '/tasks', label: 'المهام', icon: CheckSquare, roles: ['admin', 'moderator', 'designer'] },
-  { href: '/tasks/prioritize', label: 'تحديد أولويات المهام', icon: BrainCircuit, roles: ['admin', 'moderator', 'designer'] },
-  { href: '/clients', label: 'العملاء', icon: Users, roles: ['admin', 'moderator'] },
-  { href: '/teams', label: 'الفرق', icon: Users2, roles: ['admin', 'moderator'] },
-  { href: '/profile', label: 'الملف الشخصي', icon: User, roles: ['admin', 'moderator', 'designer'] },
-];
-
-const bottomNavItems = [
-  { href: '/admin', label: 'الإدارة', icon: Shield, roles: ['admin'] },
-  { href: '/admin/users/new', label: 'إضافة مستخدم', icon: UserPlus, roles: ['admin'] },
-  { href: '/settings', label: 'الإعدادات', icon: Settings, roles: ['admin', 'moderator', 'designer'] },
-];
-
 export function AppSidebar() {
   const pathname = usePathname();
   const { userRole } = useAuth();
 
+  const navItems = [
+    { href: '/', label: 'لوحة التحكم', icon: Home, roles: ['admin', 'moderator', 'designer'] },
+    { href: '/tasks', label: 'المهام', icon: CheckSquare, roles: ['admin', 'moderator', 'designer'] },
+    { href: '/tasks/prioritize', label: 'تحديد أولويات المهام', icon: BrainCircuit, roles: ['admin', 'moderator', 'designer'] },
+    { href: '/clients', label: 'العملاء', icon: Users, roles: ['admin', 'moderator'] },
+    { href: '/teams', label: 'الفرق', icon: Users2, roles: ['admin', 'moderator'] },
+    { href: '/profile', label: 'الملف الشخصي', icon: User, roles: ['admin', 'moderator', 'designer'] },
+  ];
+  
+  const adminNavItems = [
+      { href: '/admin', label: 'الإدارة', icon: Shield, roles: ['admin'] },
+      { href: '/admin/users/new', label: 'إضافة مستخدم', icon: UserPlus, roles: ['admin'] },
+  ];
+
+  const bottomNavItems = [
+    { href: '/settings', label: 'الإعدادات', icon: Settings, roles: ['admin', 'moderator', 'designer'] },
+  ];
+
   const isActive = (href: string) => {
-    // Exact match for the dashboard page
     if (href === '/') {
       return pathname === href;
     }
-    // For other routes, check if the current path starts with the link's href.
-    // This makes parent routes active for their children (e.g., /tasks is active for /tasks/new).
     return pathname.startsWith(href);
   };
-
-  const isStrictlyActive = (href: string) => {
-    return pathname === href;
-  }
 
   const hasPermission = (roles: string[]) => {
       return userRole && roles.includes(userRole);
@@ -81,7 +77,7 @@ export function AppSidebar() {
                 <SidebarMenuItem key={item.href}>
                 <SidebarMenuButton
                     asChild
-                    isActive={item.href === '/' ? isStrictlyActive(item.href) : isActive(item.href)}
+                    isActive={item.href === '/' ? pathname === item.href : isActive(item.href)}
                     tooltip={item.label}
                 >
                     <Link href={item.href}>
@@ -96,6 +92,22 @@ export function AppSidebar() {
       </SidebarContent>
       <SidebarFooter>
         <SidebarMenu>
+           {adminNavItems.map((item) => (
+             hasPermission(item.roles) && (
+                <SidebarMenuItem key={item.href}>
+                <SidebarMenuButton
+                    asChild
+                    isActive={isActive(item.href)}
+                    tooltip={item.label}
+                >
+                    <Link href={item.href}>
+                    <item.icon />
+                    <span>{item.label}</span>
+                    </Link>
+                </SidebarMenuButton>
+                </SidebarMenuItem>
+             )
+          ))}
           {bottomNavItems.map((item) => (
              hasPermission(item.roles) && (
                 <SidebarMenuItem key={item.href}>
