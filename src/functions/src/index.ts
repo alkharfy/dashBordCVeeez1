@@ -35,7 +35,7 @@ export const assignUserRole = functions.https.onCall(
     }
 
     // Allow admins to assign any role.
-    // Allow any user to self-assign any role during registration.
+    // Allow any user to self-assign any role during registration (callerUid === userId).
     if (callerRole !== 'admin' && callerUid !== userId) {
         throw new functions.https.HttpsError(
             "permission-denied",
