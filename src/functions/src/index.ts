@@ -1,3 +1,4 @@
+
 import * as functions from "firebase-functions";
 import * as admin from "firebase-admin";
 
@@ -23,10 +24,6 @@ export const assignUserRole = functions.https.onCall(
       );
     }
 
-    // Get the caller's custom claims
-    const callerUserRecord = await admin.auth().getUser(callerUid);
-    const callerRole = callerUserRecord.customClaims?.["role"];
-
     if (!allowedRoles.includes(role)) {
       throw new functions.https.HttpsError(
         "invalid-argument",
@@ -34,8 +31,12 @@ export const assignUserRole = functions.https.onCall(
       );
     }
 
+    // Get the caller's custom claims
+    const callerUserRecord = await admin.auth().getUser(callerUid);
+    const callerRole = callerUserRecord.customClaims?.["role"];
+
     // Allow admins to assign any role.
-    // Allow any user to self-assign any role during registration (callerUid === userId).
+    // Allow any user to self-assign a role during registration (callerUid === userId).
     if (callerRole !== 'admin' && callerUid !== userId) {
         throw new functions.https.HttpsError(
             "permission-denied",
