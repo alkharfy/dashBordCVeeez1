@@ -170,18 +170,14 @@ export default function RegisterPage() {
                           <RadioGroupItem value="designer" id="role-designer" />
                           <Label htmlFor="role-designer">مصمم</Label>
                       </div>
-                      {currentAdminRole === 'admin' && (
-                        <>
-                          <div className="flex items-center space-x-2 space-x-reverse">
-                              <RadioGroupItem value="moderator" id="role-moderator" />
-                              <Label htmlFor="role-moderator">مشرف/مودريتور</Label>
-                          </div>
-                          <div className="flex items-center space-x-2 space-x-reverse">
-                              <RadioGroupItem value="admin" id="role-admin" />
-                              <Label htmlFor="role-admin">مدير</Label>
-                          </div>
-                        </>
-                      )}
+                      <div className="flex items-center space-x-2 space-x-reverse">
+                          <RadioGroupItem value="moderator" id="role-moderator" />
+                          <Label htmlFor="role-moderator">مشرف/مودريتور</Label>
+                      </div>
+                      <div className="flex items-center space-x-2 space-x-reverse">
+                          <RadioGroupItem value="admin" id="role-admin" />
+                          <Label htmlFor="role-admin">مدير</Label>
+                      </div>
                   </RadioGroup>
               </div>
 

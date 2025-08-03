@@ -34,12 +34,12 @@ export const assignUserRole = functions.https.onCall(
       );
     }
 
-    // Only admins can assign roles to other users.
-    // Or users can only self-assign the 'designer' role during registration.
-    if (callerRole !== 'admin' && (callerUid !== userId || role !== 'designer')) {
+    // Allow admins to assign any role.
+    // Allow any user to self-assign any role during registration.
+    if (callerRole !== 'admin' && callerUid !== userId) {
         throw new functions.https.HttpsError(
             "permission-denied",
-            "You do not have permission to assign this role."
+            "You do not have permission to perform this action."
         );
     }
     
