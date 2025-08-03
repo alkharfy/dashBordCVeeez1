@@ -3,7 +3,7 @@
 import { MainLayout } from '@/components/main-layout';
 import { useAuth } from '@/context/auth-context';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
@@ -132,6 +132,7 @@ export default function SettingsPage() {
               <Label htmlFor="new-password">كلمة المرور الجديدة</Label>
               <Input id="new-password" type="password" />
             </div>
+
           </CardContent>
           <CardFooter className="border-t px-6 py-4">
             <Button>تحديث كلمة المرور</Button>
