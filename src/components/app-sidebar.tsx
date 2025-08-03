@@ -24,6 +24,7 @@ import {
   BrainCircuit,
   Users2,
   UserPlus,
+  Beaker,
 } from 'lucide-react';
 import { useAuth } from '@/context/auth-context';
 
@@ -43,6 +44,7 @@ export function AppSidebar() {
   const adminNavItems = [
       { href: '/admin', label: 'الإدارة', icon: Shield, roles: ['admin'] },
       { href: '/admin/users/new', label: 'إضافة مستخدم', icon: UserPlus, roles: ['admin'] },
+      { href: '/admin/test', label: 'صفحة اختبار', icon: Beaker, roles: ['admin'] },
   ];
 
   const bottomNavItems = [
@@ -53,7 +55,8 @@ export function AppSidebar() {
     if (href === '/') {
       return pathname === href;
     }
-    return pathname.startsWith(href);
+    // Make matching more specific
+    return pathname === href || (pathname.startsWith(href) && pathname[href.length] === '/');
   };
 
   const hasPermission = (roles: string[]) => {
@@ -77,7 +80,7 @@ export function AppSidebar() {
                 <SidebarMenuItem key={item.href}>
                 <SidebarMenuButton
                     asChild
-                    isActive={item.href === '/' ? pathname === item.href : isActive(item.href)}
+                    isActive={isActive(item.href)}
                     tooltip={item.label}
                 >
                     <Link href={item.href}>
@@ -108,6 +111,7 @@ export function AppSidebar() {
                 </SidebarMenuItem>
              )
           ))}
+          <SidebarSeparator />
           {bottomNavItems.map((item) => (
              hasPermission(item.roles) && (
                 <SidebarMenuItem key={item.href}>
