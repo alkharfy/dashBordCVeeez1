@@ -51,11 +51,6 @@ export function AppSidebar() {
     { href: '/settings', label: 'الإعدادات', icon: Settings, roles: ['admin', 'moderator', 'designer'] },
   ];
 
-  const hasPermission = (item: { roles: string[] }) => {
-    if (!userRole) return false;
-    return item.roles.includes(userRole);
-  };
-
   const isActive = (href: string) => {
     // Exact match for homepage, otherwise check for start of path.
     return href === '/' ? pathname === href : pathname.startsWith(href);
@@ -73,7 +68,7 @@ export function AppSidebar() {
       </SidebarHeader>
       <SidebarContent>
         <SidebarMenu>
-          {navItems.filter(hasPermission).map((item) => (
+          {navItems.map((item) => (
             <SidebarMenuItem key={item.href}>
             <SidebarMenuButton
                 asChild
@@ -88,9 +83,9 @@ export function AppSidebar() {
             </SidebarMenuItem>
           ))}
           
-          {userRole === 'admin' && <SidebarSeparator />}
+          <SidebarSeparator />
 
-          {adminNavItems.filter(hasPermission).map((item) => (
+          {adminNavItems.map((item) => (
             <SidebarMenuItem key={item.href}>
             <SidebarMenuButton
                 asChild
@@ -108,7 +103,7 @@ export function AppSidebar() {
       </SidebarContent>
       <SidebarFooter>
         <SidebarMenu>
-          {bottomNavItems.filter(hasPermission).map((item) => (
+          {bottomNavItems.map((item) => (
             <SidebarMenuItem key={item.href}>
             <SidebarMenuButton
                 asChild
