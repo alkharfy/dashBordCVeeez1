@@ -1,14 +1,18 @@
+
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { onAuthStateChanged, User, IdTokenResult } from 'firebase/auth';
 import { auth } from '@/firebase/firebase';
+import { signOut } from 'firebase/auth';
 import { Loader2 } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 
 interface AuthContextType {
   currentUser: User | null;
   userRole: string | null;
   loading: boolean;
+  handleLogout: () => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -25,6 +29,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [userRole, setUserRole] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const router = useRouter();
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
@@ -32,7 +37,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (user) {
         setCurrentUser(user);
         try {
-            // Force refresh the token to get the latest custom claims.
             const idTokenResult: IdTokenResult = await user.getIdTokenResult(true);
             const role = (idTokenResult.claims.role as string) || null;
             setUserRole(role);
@@ -50,10 +54,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => unsubscribe();
   }, []);
 
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+      router.push('/login');
+    } catch (error) {
+      console.error('Error signing out: ', error);
+    }
+  };
+
+
   const value = {
     currentUser,
     userRole,
     loading,
+    handleLogout
   };
 
   if (loading) {

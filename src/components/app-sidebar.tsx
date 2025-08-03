@@ -30,7 +30,7 @@ import { useAuth } from '@/context/auth-context';
 
 export function AppSidebar() {
   const pathname = usePathname();
-  const { userRole } = useAuth();
+  const { userRole, handleLogout } = useAuth();
 
   const navItems = [
     { href: '/', label: 'لوحة التحكم', icon: Home, roles: ['admin', 'moderator', 'designer'] },
@@ -52,11 +52,8 @@ export function AppSidebar() {
   ];
 
   const isActive = (href: string) => {
-    if (href === '/') {
-      return pathname === href;
-    }
-    // Make matching more specific
-    return pathname === href || (pathname.startsWith(href) && pathname[href.length] === '/');
+    // Exact match for homepage, otherwise check for start of path.
+    return href === '/' ? pathname === href : pathname.startsWith(href);
   };
 
   const hasPermission = (roles: string[]) => {
@@ -91,11 +88,8 @@ export function AppSidebar() {
                 </SidebarMenuItem>
             )
           ))}
-        </SidebarMenu>
-      </SidebarContent>
-      <SidebarFooter>
-        <SidebarMenu>
-           {adminNavItems.map((item) => (
+          {hasPermission(['admin']) && <SidebarSeparator />}
+          {adminNavItems.map((item) => (
              hasPermission(item.roles) && (
                 <SidebarMenuItem key={item.href}>
                 <SidebarMenuButton
@@ -111,7 +105,10 @@ export function AppSidebar() {
                 </SidebarMenuItem>
              )
           ))}
-          <SidebarSeparator />
+        </SidebarMenu>
+      </SidebarContent>
+      <SidebarFooter>
+        <SidebarMenu>
           {bottomNavItems.map((item) => (
              hasPermission(item.roles) && (
                 <SidebarMenuItem key={item.href}>
@@ -132,7 +129,7 @@ export function AppSidebar() {
         <SidebarSeparator />
         <SidebarMenu>
            <SidebarMenuItem>
-              <SidebarMenuButton tooltip="تسجيل الخروج">
+              <SidebarMenuButton tooltip="تسجيل الخروج" onClick={handleLogout}>
                 <LogOut />
                 <span>تسجيل الخروج</span>
               </SidebarMenuButton>
